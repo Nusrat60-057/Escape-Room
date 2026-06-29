@@ -50,15 +50,6 @@ escape-room-game/
 
 No external libraries, frameworks, or APIs used.
 
-## Screenshots
-
-| Screen | Preview |
-|---|---|
-| Main Menu | *screenshot* |
-| Reading Hall | *screenshot* |
-| Archive Room | *screenshot* |
-| Security Room | *screenshot* |
-| Victory Screen | *screenshot* |
 
 ## Future Improvements
 
