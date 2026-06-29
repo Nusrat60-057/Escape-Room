@@ -1,0 +1,724 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Escape Room: The Forgotten Library</title>
+  <style>
+/* ========== CSS RESET & BASE ========== */
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --clr-bg:#1a1410;--clr-bg-warm:#2a1f17;--clr-surface:#3a2e24;--clr-surface-light:#4d3f33;
+  --clr-accent:#d4a853;--clr-accent-hover:#e6be6a;--clr-accent-dim:#8a7040;
+  --clr-text:#f0e6d6;--clr-text-muted:#b0a090;--clr-success:#5cb85c;--clr-danger:#d9534f;
+  --radius:12px;--radius-sm:8px;--shadow:0 4px 20px rgba(0,0,0,.4);--shadow-sm:0 2px 10px rgba(0,0,0,.3);
+  --transition:.3s ease;--font:'Segoe UI','Helvetica Neue',Arial,sans-serif;
+}
+html{font-size:16px;scroll-behavior:smooth}
+body{font-family:var(--font);background:var(--clr-bg);color:var(--clr-text);min-height:100vh;overflow-x:hidden;line-height:1.6}
+
+/* ========== SCREENS ========== */
+.screen{display:none;min-height:100vh;animation:fadeIn .4s ease}
+.screen.active{display:flex;flex-direction:column}
+@keyframes fadeIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+
+/* ========== BUTTONS ========== */
+.btn{display:inline-block;padding:14px 32px;font-size:1rem;font-family:var(--font);font-weight:600;border:none;border-radius:var(--radius-sm);cursor:pointer;transition:all var(--transition);text-align:center}
+.btn-primary{background:var(--clr-accent);color:var(--clr-bg)}
+.btn-primary:hover{background:var(--clr-accent-hover);transform:translateY(-2px);box-shadow:0 4px 15px rgba(212,168,83,.4)}
+.btn-secondary{background:var(--clr-surface);color:var(--clr-text);border:1px solid var(--clr-surface-light)}
+.btn-secondary:hover{background:var(--clr-surface-light);transform:translateY(-2px)}
+.btn-small{padding:8px 18px;font-size:.85rem}
+.btn-hint{background:var(--clr-surface);color:var(--clr-accent);border:1px solid var(--clr-accent-dim)}
+.btn-hint:hover{background:var(--clr-accent-dim);color:var(--clr-text)}
+.btn-back{background:none;border:none;color:var(--clr-accent);font-size:1.1rem;cursor:pointer;padding:8px 0;font-family:var(--font);transition:color var(--transition)}
+.btn-back:hover{color:var(--clr-accent-hover)}
+
+/* ========== MAIN MENU ========== */
+#main-menu{justify-content:center;align-items:center;background:radial-gradient(ellipse at 30% 20%,rgba(212,168,83,.08) 0%,transparent 50%),radial-gradient(ellipse at 70% 80%,rgba(212,168,83,.05) 0%,transparent 50%),var(--clr-bg)}
+.menu-container{text-align:center;padding:40px}
+.menu-icon{font-size:4rem;margin-bottom:16px;animation:float 3s ease-in-out infinite}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
+.game-title{font-size:2.8rem;color:var(--clr-accent);margin-bottom:8px;letter-spacing:1px}
+.game-subtitle{font-size:1.1rem;color:var(--clr-text-muted);margin-bottom:40px}
+.menu-buttons{display:flex;flex-direction:column;gap:12px;max-width:300px;margin:0 auto}
+.menu-buttons .btn{width:100%}
+
+/* ========== INFO PAGES ========== */
+.info-page{max-width:800px;margin:0 auto;padding:40px 24px;flex:1}
+.info-page h2{font-size:2rem;color:var(--clr-accent);margin-bottom:24px}
+.info-page h3{font-size:1.3rem;color:var(--clr-accent);margin:24px 0 12px}
+.info-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;margin:16px 0}
+.info-card{background:var(--clr-surface);border-radius:var(--radius);padding:20px;box-shadow:var(--shadow-sm);transition:transform var(--transition)}
+.info-card:hover{transform:translateY(-3px)}
+.info-card h3,.info-card h4{font-size:1.1rem;margin-bottom:8px}
+.controls-list{list-style:none;padding:0}
+.controls-list li{padding:8px 0;border-bottom:1px solid var(--clr-surface)}
+.about-section{margin-bottom:24px}
+.about-section ul{padding-left:20px}
+.about-section ul li{margin-bottom:6px}
+
+/* ========== GAME HEADER ========== */
+.game-header{display:flex;justify-content:space-between;align-items:center;padding:12px 24px;background:var(--clr-bg-warm);border-bottom:1px solid var(--clr-surface);flex-shrink:0}
+.room-label{font-weight:600;color:var(--clr-accent);font-size:1rem}
+.header-center{display:flex;align-items:center;gap:8px}
+.timer-icon{font-size:1.2rem}
+.timer{font-size:1.4rem;font-weight:700;font-variant-numeric:tabular-nums;color:var(--clr-text);min-width:60px}
+.timer.warning{color:var(--clr-danger);animation:pulse 1s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.5}}
+
+/* ========== ROOMS ========== */
+.room-container{flex:1;overflow-y:auto;padding:24px}
+.room-scene{max-width:700px;margin:0 auto}
+.room-narration{font-size:1.05rem;color:var(--clr-text-muted);font-style:italic;margin-bottom:24px;padding:16px 20px;background:var(--clr-surface);border-radius:var(--radius);border-left:4px solid var(--clr-accent)}
+.room-objects{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin-bottom:24px}
+.room-object{display:flex;flex-direction:column;align-items:center;gap:8px;padding:20px 16px;background:var(--clr-surface);border:2px solid var(--clr-surface-light);border-radius:var(--radius);cursor:pointer;transition:all var(--transition);font-family:var(--font);color:var(--clr-text)}
+.room-object:hover{border-color:var(--clr-accent);background:var(--clr-surface-light);transform:translateY(-3px);box-shadow:0 6px 20px rgba(212,168,83,.2)}
+.room-object.found{border-color:var(--clr-success);opacity:.6;pointer-events:none}
+.obj-icon{font-size:2rem}
+.obj-label{font-size:.85rem;font-weight:600}
+
+/* ========== PUZZLES ========== */
+.puzzle-area{background:var(--clr-bg-warm);border:1px solid var(--clr-surface-light);border-radius:var(--radius);padding:24px;margin-top:16px;animation:fadeIn .4s ease}
+.puzzle-area h3{color:var(--clr-accent);margin-bottom:8px;font-size:1.2rem}
+.puzzle-instruction{color:var(--clr-text-muted);font-size:.9rem;margin-bottom:16px}
+.puzzle-actions{display:flex;gap:10px;margin-top:16px;flex-wrap:wrap}
+.hint-text{margin-top:12px;padding:12px 16px;background:rgba(212,168,83,.1);border-left:3px solid var(--clr-accent);border-radius:0 var(--radius-sm) var(--radius-sm) 0;color:var(--clr-accent);font-size:.9rem;animation:fadeIn .3s ease}
+.puzzle-feedback{margin-top:12px;font-weight:600;font-size:.95rem;min-height:24px}
+.puzzle-feedback.success{color:var(--clr-success)}
+.puzzle-feedback.error{color:var(--clr-danger)}
+
+/* Book sorting */
+.book-sort{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:12px}
+.book-item{padding:12px 18px;background:var(--clr-surface);border:2px solid var(--clr-surface-light);border-radius:var(--radius-sm);cursor:pointer;font-size:.9rem;font-weight:600;transition:all var(--transition);font-family:var(--font);color:var(--clr-text)}
+.book-item:hover{border-color:var(--clr-accent);background:var(--clr-surface-light);transform:scale(1.03)}
+.book-item.selected{border-color:var(--clr-success);background:rgba(92,184,92,.15);pointer-events:none;opacity:.7}
+.sorted-books{display:flex;flex-wrap:wrap;gap:8px;min-height:44px;padding:10px;background:var(--clr-surface);border-radius:var(--radius-sm);border:2px dashed var(--clr-surface-light)}
+.sorted-item{padding:8px 14px;background:var(--clr-accent);color:var(--clr-bg);border-radius:var(--radius-sm);font-size:.85rem;font-weight:700;animation:fadeIn .2s ease}
+
+/* Code input */
+.code-input-group{display:flex;gap:12px;justify-content:center;margin:16px 0}
+.code-digit{width:56px;height:64px;text-align:center;font-size:1.8rem;font-weight:700;font-family:var(--font);background:var(--clr-surface);color:var(--clr-text);border:2px solid var(--clr-surface-light);border-radius:var(--radius-sm);outline:none;transition:border-color var(--transition)}
+.code-digit:focus{border-color:var(--clr-accent);box-shadow:0 0 0 3px rgba(212,168,83,.2)}
+
+/* Switches */
+.switch-panel{display:flex;gap:16px;justify-content:center;margin:20px 0;flex-wrap:wrap}
+.switch-btn{display:flex;flex-direction:column;align-items:center;gap:10px;padding:20px 28px;background:var(--clr-surface);border:2px solid var(--clr-surface-light);border-radius:var(--radius);cursor:pointer;font-family:var(--font);color:var(--clr-text);transition:all var(--transition)}
+.switch-btn:hover{border-color:var(--clr-accent);transform:translateY(-2px)}
+.switch-btn.active{border-color:var(--clr-success);background:rgba(92,184,92,.15)}
+.sw-label{font-size:1.2rem;font-weight:700}
+.sw-indicator{width:16px;height:16px;border-radius:50%;background:var(--clr-danger);transition:background var(--transition)}
+.switch-btn.active .sw-indicator{background:var(--clr-success);box-shadow:0 0 8px rgba(92,184,92,.6)}
+
+/* Final door */
+.final-room{text-align:center}
+.final-keypad{margin-top:24px}
+.final-keypad h3{color:var(--clr-accent);margin-bottom:8px}
+
+/* ========== INVENTORY ========== */
+.inventory-bar{background:var(--clr-bg-warm);border-top:1px solid var(--clr-surface);padding:10px 24px 14px;flex-shrink:0}
+.inventory-title{font-size:.75rem;text-transform:uppercase;letter-spacing:2px;color:var(--clr-text-muted);margin-bottom:8px}
+.inventory-slots{display:flex;gap:10px;flex-wrap:wrap}
+.inv-slot{display:flex;align-items:center;gap:6px;padding:8px 14px;background:var(--clr-surface);border:1px solid var(--clr-surface-light);border-radius:var(--radius-sm);font-size:.8rem;cursor:pointer;transition:all var(--transition)}
+.inv-slot.empty{opacity:.35;cursor:default}
+.inv-slot.collected{opacity:1;border-color:var(--clr-accent);animation:itemCollect .5s ease}
+.inv-slot.collected:hover{background:var(--clr-surface-light);transform:translateY(-2px)}
+@keyframes itemCollect{0%{transform:scale(.8);opacity:0}50%{transform:scale(1.1)}100%{transform:scale(1);opacity:1}}
+.inv-icon{font-size:1.1rem}
+.inv-name{font-weight:600;font-size:.75rem}
+.item-tooltip{position:fixed;bottom:100px;left:50%;transform:translateX(-50%);background:var(--clr-surface);border:1px solid var(--clr-accent);border-radius:var(--radius);padding:16px 20px;max-width:320px;box-shadow:var(--shadow);z-index:100;text-align:center;animation:fadeIn .3s ease}
+.item-tooltip p{margin-bottom:12px;font-size:.9rem}
+
+/* ========== END SCREENS ========== */
+#victory-screen,#gameover-screen{justify-content:center;align-items:center;text-align:center}
+.end-container{padding:40px 30px;max-width:460px}
+.end-icon{font-size:4rem;margin-bottom:16px}
+.end-container h2{font-size:2.2rem;margin-bottom:12px}
+.victory h2{color:var(--clr-success)}
+.gameover h2{color:var(--clr-danger)}
+.end-message{color:var(--clr-text-muted);margin-bottom:24px;font-size:1.05rem}
+.score-board{display:flex;gap:16px;justify-content:center;margin-bottom:30px;flex-wrap:wrap}
+.score-item{background:var(--clr-surface);border-radius:var(--radius);padding:16px 24px;min-width:120px}
+.score-label{display:block;font-size:.75rem;text-transform:uppercase;letter-spacing:1px;color:var(--clr-text-muted);margin-bottom:6px}
+.score-value{display:block;font-size:1.6rem;font-weight:700;color:var(--clr-accent)}
+.gameover-buttons{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+
+/* ========== MODAL ========== */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.6);display:flex;justify-content:center;align-items:center;z-index:200;animation:fadeIn .2s ease}
+.modal-box{background:var(--clr-surface);border:1px solid var(--clr-surface-light);border-radius:var(--radius);padding:24px 28px;max-width:400px;width:90%;text-align:center;box-shadow:var(--shadow)}
+.modal-box p{margin-bottom:16px;font-size:1rem;line-height:1.5}
+
+/* ========== RESPONSIVE ========== */
+@media(max-width:768px){
+  .game-title{font-size:2rem}
+  .game-header{padding:10px 16px;flex-wrap:wrap;gap:8px}
+  .room-container{padding:16px}
+  .room-objects{grid-template-columns:repeat(2,1fr)}
+  .code-digit{width:48px;height:56px;font-size:1.5rem}
+  .switch-btn{padding:16px 20px}
+  .inventory-bar{padding:8px 16px 12px}
+  .inv-slot{padding:6px 10px;font-size:.75rem}
+  .score-board{flex-direction:column;align-items:center}
+  .info-cards{grid-template-columns:1fr}
+}
+@media(max-width:480px){
+  .game-title{font-size:1.6rem}
+  .room-label{font-size:.85rem}
+  .timer{font-size:1.2rem}
+  .room-objects{grid-template-columns:1fr 1fr;gap:8px}
+  .room-object{padding:14px 10px}
+  .obj-icon{font-size:1.5rem}
+  .puzzle-area{padding:16px}
+  .book-item{padding:10px 14px;font-size:.8rem}
+  .code-digit{width:42px;height:50px;font-size:1.3rem}
+  .switch-panel{gap:10px}
+  .switch-btn{padding:14px 18px}
+  .inv-slot{padding:5px 8px}
+  .inv-name{display:none}
+  .inv-icon{font-size:1.3rem}
+}
+
+/* ========== SCROLLBAR ========== */
+::-webkit-scrollbar{width:8px}
+::-webkit-scrollbar-track{background:var(--clr-bg)}
+::-webkit-scrollbar-thumb{background:var(--clr-surface-light);border-radius:4px}
+::-webkit-scrollbar-thumb:hover{background:var(--clr-accent-dim)}
+
+/* ========== ROOM TRANSITION ========== */
+.room-transition{position:fixed;inset:0;background:var(--clr-bg);z-index:150;display:flex;justify-content:center;align-items:center;animation:roomTransition 1s ease forwards}
+.room-transition p{font-size:1.4rem;color:var(--clr-accent);font-weight:600}
+@keyframes roomTransition{0%{opacity:0}30%{opacity:1}70%{opacity:1}100%{opacity:0}}
+  </style>
+</head>
+<body>
+
+  <!-- ==================== MAIN MENU ==================== -->
+  <section id="main-menu" class="screen active">
+    <div class="menu-container">
+      <div class="menu-icon">&#128218;</div>
+      <h1 class="game-title">The Forgotten Library</h1>
+      <p class="game-subtitle">An Escape Room Adventure</p>
+      <div class="menu-buttons">
+        <button class="btn btn-primary" onclick="Game.start()">Start Game</button>
+        <button class="btn btn-secondary" id="continue-btn" onclick="Game.continueGame()" style="display:none;">Continue Game</button>
+        <button class="btn btn-secondary" onclick="Screen.show('how-to-play')">How to Play</button>
+        <button class="btn btn-secondary" onclick="Screen.show('about')">About</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== HOW TO PLAY ==================== -->
+  <section id="how-to-play" class="screen">
+    <div class="info-page">
+      <button class="btn-back" onclick="Screen.show('main-menu')">&larr; Back</button>
+      <h2>How to Play</h2>
+      <div class="info-cards">
+        <div class="info-card">
+          <h3>&#128065; Explore</h3>
+          <p>Click objects in each room to find items and clues.</p>
+        </div>
+        <div class="info-card">
+          <h3>&#127890; Collect</h3>
+          <p>Items go to your inventory at the bottom. Click them to read clues.</p>
+        </div>
+        <div class="info-card">
+          <h3>&#129513; Solve</h3>
+          <p>Solve each room's puzzle to unlock the next room.</p>
+        </div>
+        <div class="info-card">
+          <h3>&#128161; Hints</h3>
+          <p>Stuck? Press the Hint button for help.</p>
+        </div>
+        <div class="info-card">
+          <h3>&#9200; Timer</h3>
+          <p>You have <strong>3 minutes</strong>. If time runs out, game over!</p>
+        </div>
+        <div class="info-card">
+          <h3>&#128190; Save</h3>
+          <p>Game auto-saves. Use <strong>Continue</strong> to resume later.</p>
+        </div>
+      </div>
+      <h3>Quick Steps</h3>
+      <ul class="controls-list">
+        <li><strong>Step 1:</strong> Click every object to find items &amp; clues</li>
+        <li><strong>Step 2:</strong> Solve the puzzle using the clues you found</li>
+        <li><strong>Step 3:</strong> Move to the next room and repeat</li>
+        <li><strong>Step 4:</strong> Enter the final code at the exit door to escape!</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- ==================== ABOUT PAGE ==================== -->
+  <section id="about" class="screen">
+    <div class="info-page">
+      <button class="btn-back" onclick="Screen.show('main-menu')">&larr; Back</button>
+      <h2>About This Game</h2>
+
+      <div class="about-section">
+        <h3>Project Overview</h3>
+        <p>A browser-based escape room game built with HTML5, CSS3, and vanilla JavaScript.</p>
+      </div>
+
+      <div class="about-section">
+        <h3>Story</h3>
+        <p>You're locked inside an old library after closing time. Explore 3 rooms, solve puzzles, and escape before the <strong>3-minute</strong> timer runs out!</p>
+      </div>
+
+      <div class="about-section">
+        <h3>Objective</h3>
+        <p>Find items, use clues to solve each room's puzzle, and enter the exit code to escape.</p>
+      </div>
+
+      <div class="about-section">
+        <h3>Game Features</h3>
+        <ul>
+          <li>3 rooms with unique puzzles</li>
+          <li>Item collection &amp; inventory</li>
+          <li>3-minute countdown timer</li>
+          <li>Hint system for each puzzle</li>
+          <li>Auto-save with Local Storage</li>
+          <li>Works on desktop, tablet, and mobile</li>
+        </ul>
+      </div>
+
+      <div class="about-section">
+        <h3>The 3 Rooms</h3>
+        <div class="info-cards">
+          <div class="info-card">
+            <h4>Room 1 &ndash; Reading Hall</h4>
+            <p>Sort 4 books in A&rarr;Z order to unlock the next room.</p>
+          </div>
+          <div class="info-card">
+            <h4>Room 2 &ndash; Archive Room</h4>
+            <p>Find clues and enter a 4-digit code to proceed.</p>
+          </div>
+          <div class="info-card">
+            <h4>Room 3 &ndash; Security Room</h4>
+            <p>Flip 4 switches in the right order to get the exit code.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="about-section">
+        <h3>Inventory</h3>
+        <p>You'll collect 4 items: <strong>Library Key</strong>, <strong>Drawer Key</strong>, <strong>Secret Note</strong>, and <strong>Access Card</strong>. Click any item in the inventory bar to read its clue.</p>
+      </div>
+
+      <div class="about-section">
+        <h3>Technologies Used</h3>
+        <ul>
+          <li><strong>HTML5</strong> &mdash; Page structure</li>
+          <li><strong>CSS3</strong> &mdash; Styling, layout, animations</li>
+          <li><strong>JavaScript (ES6)</strong> &mdash; Game logic, state, Local Storage</li>
+        </ul>
+      </div>
+
+      <div class="about-section">
+        <h3>Tips</h3>
+        <ul>
+          <li>Click every object &mdash; clues hide in unexpected places</li>
+          <li>Read pop-up messages carefully &mdash; they contain answers</li>
+          <li>Use the Hint button if you're stuck</li>
+          <li>Check your inventory items for extra clues</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== GAME SCREEN ==================== -->
+  <section id="game-screen" class="screen">
+    <header class="game-header">
+      <div class="header-left">
+        <span class="room-label" id="room-label">Room 1 &ndash; Reading Hall</span>
+      </div>
+      <div class="header-center">
+        <span class="timer-icon">&#9200;</span>
+        <span class="timer" id="timer">03:00</span>
+      </div>
+      <div class="header-right">
+        <button class="btn btn-small" onclick="Game.saveAndQuit()">Save &amp; Quit</button>
+      </div>
+    </header>
+
+    <main class="room-container" id="room-container">
+
+      <!-- Room 1: Reading Hall -->
+      <div class="room" id="room-1">
+        <div class="room-scene reading-hall">
+          <p class="room-narration">You're in the Reading Hall. The door is locked. Click the objects below to find items and clues!</p>
+          <div class="room-objects">
+            <button class="room-object" id="r1-desk" onclick="Room1.clickDesk()">
+              <span class="obj-icon">&#128221;</span><span class="obj-label">Old Desk</span>
+            </button>
+            <button class="room-object" id="r1-shelf" onclick="Room1.clickShelf()">
+              <span class="obj-icon">&#128218;</span><span class="obj-label">Bookshelf</span>
+            </button>
+            <button class="room-object" id="r1-painting" onclick="Room1.clickPainting()">
+              <span class="obj-icon">&#128444;</span><span class="obj-label">Old Painting</span>
+            </button>
+            <button class="room-object" id="r1-lamp" onclick="Room1.clickLamp()">
+              <span class="obj-icon">&#128161;</span><span class="obj-label">Desk Lamp</span>
+            </button>
+          </div>
+          <div class="puzzle-area" id="r1-puzzle" style="display:none;">
+            <h3>Arrange the books in alphabetical order</h3>
+            <p class="puzzle-instruction">Click each book in A&rarr;Z order. Example: Apple before Banana.</p>
+            <div class="book-sort" id="book-sort-area"></div>
+            <div class="sorted-books" id="sorted-books"></div>
+            <div class="puzzle-actions">
+              <button class="btn btn-small btn-hint" onclick="Room1.showHint()">&#128161; Hint</button>
+              <button class="btn btn-small" onclick="Room1.resetPuzzle()">Reset</button>
+            </div>
+            <p class="hint-text" id="r1-hint" style="display:none;"></p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Room 2: Archive Room -->
+      <div class="room" id="room-2" style="display:none;">
+        <div class="room-scene archive-room">
+          <p class="room-narration">You're in the Archive Room. Search for clues to crack the 4-digit code!</p>
+          <div class="room-objects">
+            <button class="room-object" id="r2-cabinet" onclick="Room2.clickCabinet()">
+              <span class="obj-icon">&#128452;</span><span class="obj-label">Filing Cabinet</span>
+            </button>
+            <button class="room-object" id="r2-drawer" onclick="Room2.clickDrawer()">
+              <span class="obj-icon">&#128230;</span><span class="obj-label">Locked Drawer</span>
+            </button>
+            <button class="room-object" id="r2-poster" onclick="Room2.clickPoster()">
+              <span class="obj-icon">&#128196;</span><span class="obj-label">Old Poster</span>
+            </button>
+            <button class="room-object" id="r2-clock" onclick="Room2.clickClock()">
+              <span class="obj-icon">&#128368;</span><span class="obj-label">Wall Clock</span>
+            </button>
+          </div>
+          <div class="puzzle-area" id="r2-puzzle" style="display:none;">
+            <h3>Enter the 4-digit code</h3>
+            <p class="puzzle-instruction">Each object gives you one digit. Put them together!</p>
+            <div class="code-input-group">
+              <input type="text" class="code-digit" id="code-1" maxlength="1" inputmode="numeric" oninput="Room2.autoTab(this,'code-2')">
+              <input type="text" class="code-digit" id="code-2" maxlength="1" inputmode="numeric" oninput="Room2.autoTab(this,'code-3')">
+              <input type="text" class="code-digit" id="code-3" maxlength="1" inputmode="numeric" oninput="Room2.autoTab(this,'code-4')">
+              <input type="text" class="code-digit" id="code-4" maxlength="1" inputmode="numeric">
+            </div>
+            <div class="puzzle-actions">
+              <button class="btn btn-primary btn-small" onclick="Room2.submitCode()">Submit</button>
+              <button class="btn btn-small btn-hint" onclick="Room2.showHint()">&#128161; Hint</button>
+            </div>
+            <p class="hint-text" id="r2-hint" style="display:none;"></p>
+            <p class="puzzle-feedback" id="r2-feedback"></p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Room 3: Security Room -->
+      <div class="room" id="room-3" style="display:none;">
+        <div class="room-scene security-room">
+          <p class="room-narration">You're in the Security Room. Find the right switch order and the exit code!</p>
+          <div class="room-objects">
+            <button class="room-object" id="r3-monitor" onclick="Room3.clickMonitor()">
+              <span class="obj-icon">&#128187;</span><span class="obj-label">Security Monitor</span>
+            </button>
+            <button class="room-object" id="r3-locker" onclick="Room3.clickLocker()">
+              <span class="obj-icon">&#128274;</span><span class="obj-label">Guard's Locker</span>
+            </button>
+            <button class="room-object" id="r3-manual" onclick="Room3.clickManual()">
+              <span class="obj-icon">&#128214;</span><span class="obj-label">Security Manual</span>
+            </button>
+          </div>
+          <div class="puzzle-area" id="r3-puzzle" style="display:none;">
+            <h3>Activate the switches in the correct order</h3>
+            <p class="puzzle-instruction">Check the monitor for the order. Wrong guess resets all switches.</p>
+            <div class="switch-panel">
+              <button class="switch-btn" id="sw-1" onclick="Room3.flipSwitch(1)"><span class="sw-label">I</span><span class="sw-indicator"></span></button>
+              <button class="switch-btn" id="sw-2" onclick="Room3.flipSwitch(2)"><span class="sw-label">II</span><span class="sw-indicator"></span></button>
+              <button class="switch-btn" id="sw-3" onclick="Room3.flipSwitch(3)"><span class="sw-label">III</span><span class="sw-indicator"></span></button>
+              <button class="switch-btn" id="sw-4" onclick="Room3.flipSwitch(4)"><span class="sw-label">IV</span><span class="sw-indicator"></span></button>
+            </div>
+            <div class="puzzle-actions">
+              <button class="btn btn-small btn-hint" onclick="Room3.showHint()">&#128161; Hint</button>
+            </div>
+            <p class="hint-text" id="r3-hint" style="display:none;"></p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Final Door -->
+      <div class="room" id="final-door" style="display:none;">
+        <div class="room-scene final-room">
+          <p class="room-narration">The exit door! Enter the code from your Access Card to escape!</p>
+          <div class="final-keypad">
+            <h3>Enter the Exit Code</h3>
+            <div class="code-input-group">
+              <input type="text" class="code-digit" id="exit-1" maxlength="1" inputmode="numeric" oninput="FinalDoor.autoTab(this,'exit-2')">
+              <input type="text" class="code-digit" id="exit-2" maxlength="1" inputmode="numeric" oninput="FinalDoor.autoTab(this,'exit-3')">
+              <input type="text" class="code-digit" id="exit-3" maxlength="1" inputmode="numeric" oninput="FinalDoor.autoTab(this,'exit-4')">
+              <input type="text" class="code-digit" id="exit-4" maxlength="1" inputmode="numeric">
+            </div>
+            <button class="btn btn-primary" onclick="FinalDoor.submit()">Unlock Door</button>
+            <p class="puzzle-feedback" id="final-feedback"></p>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <footer class="inventory-bar">
+      <h4 class="inventory-title">Inventory</h4>
+      <div class="inventory-slots" id="inventory-slots">
+        <div class="inv-slot empty" id="inv-library-key"><span class="inv-icon">&#128273;</span><span class="inv-name">Library Key</span></div>
+        <div class="inv-slot empty" id="inv-drawer-key"><span class="inv-icon">&#128477;</span><span class="inv-name">Drawer Key</span></div>
+        <div class="inv-slot empty" id="inv-secret-note"><span class="inv-icon">&#128220;</span><span class="inv-name">Secret Note</span></div>
+        <div class="inv-slot empty" id="inv-access-card"><span class="inv-icon">&#128179;</span><span class="inv-name">Access Card</span></div>
+      </div>
+    </footer>
+
+    <div class="item-tooltip" id="item-tooltip" style="display:none;">
+      <p id="tooltip-text"></p>
+      <button class="btn btn-small" onclick="Inventory.hideTooltip()">Close</button>
+    </div>
+  </section>
+
+  <!-- ==================== VICTORY SCREEN ==================== -->
+  <section id="victory-screen" class="screen">
+    <div class="end-container victory">
+      <div class="end-icon">&#127942;</div>
+      <h2>You Escaped!</h2>
+      <p class="end-message">You solved all the puzzles and escaped in time!</p>
+      <div class="score-board">
+        <div class="score-item"><span class="score-label">Time Remaining</span><span class="score-value" id="final-time">--:--</span></div>
+        <div class="score-item"><span class="score-label">Hints Used</span><span class="score-value" id="final-hints">0</span></div>
+        <div class="score-item"><span class="score-label">Final Score</span><span class="score-value" id="final-score">0</span></div>
+      </div>
+      <button class="btn btn-primary" onclick="Game.backToMenu()">Back to Menu</button>
+    </div>
+  </section>
+
+  <!-- ==================== GAME OVER SCREEN ==================== -->
+  <section id="gameover-screen" class="screen">
+    <div class="end-container gameover">
+      <div class="end-icon">&#128683;</div>
+      <h2>Time's Up!</h2>
+      <p class="end-message">You ran out of time. Try again!</p>
+      <div class="gameover-buttons">
+        <button class="btn btn-primary" onclick="Game.start()">Try Again</button>
+        <button class="btn btn-secondary" onclick="Game.backToMenu()">Back to Menu</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== DIALOG MODAL ==================== -->
+  <div class="modal-overlay" id="modal-overlay" style="display:none;">
+    <div class="modal-box">
+      <p id="modal-text"></p>
+      <button class="btn btn-primary btn-small" onclick="Modal.close()">OK</button>
+    </div>
+  </div>
+
+  <script>
+/* ========== SCREEN MANAGER ========== */
+const Screen={show(id){document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));document.getElementById(id).classList.add('active')}};
+
+/* ========== MODAL ========== */
+const Modal={show(text){document.getElementById('modal-text').textContent=text;document.getElementById('modal-overlay').style.display='flex'},close(){document.getElementById('modal-overlay').style.display='none'}};
+
+/* ========== GAME STATE ========== */
+const GameState={defaults(){return{currentRoom:1,timeRemaining:180,hintsUsed:0,items:{libraryKey:false,drawerKey:false,secretNote:false,accessCard:false},puzzles:{room1:false,room2:false,room3:false},found:{r1Desk:false,r1Shelf:false,r1Painting:false,r1Lamp:false,r2Cabinet:false,r2Drawer:false,r2Poster:false,r2Clock:false,r3Monitor:false,r3Locker:false,r3Manual:false}}}};
+
+/* ========== GAME CONTROLLER ========== */
+const Game={
+  state:null,timerInterval:null,
+  BOOK_ORDER:['Dracula','Frankenstein','Moby Dick','Odyssey'],
+  CODE_ANSWER:'7391',SWITCH_ORDER:[3,1,4,2],EXIT_CODE:'4826',
+
+  start(){this.state=GameState.defaults();this.initGame()},
+
+  continueGame(){const saved=localStorage.getItem('escapeRoom_save');if(!saved)return;this.state=JSON.parse(saved);this.initGame()},
+
+  initGame(){
+    Screen.show('game-screen');this.resetDOM();this.updateTimerDisplay();this.startTimer();this.renderInventory();this.showRoom(this.state.currentRoom);this.restoreFoundStates();
+    if(this.state.puzzles.room1)document.getElementById('r1-puzzle').style.display='none';
+    if(!this.state.puzzles.room2&&Room2.getCluesFound()>=2)document.getElementById('r2-puzzle').style.display='block';
+    if(this.state.puzzles.room2)document.getElementById('r2-puzzle').style.display='none';
+    if(!this.state.puzzles.room3&&this.state.found.r3Locker)document.getElementById('r3-puzzle').style.display='block';
+    if(this.state.puzzles.room3)document.getElementById('r3-puzzle').style.display='none';
+  },
+
+  resetDOM(){
+    document.querySelectorAll('.room-object').forEach(el=>el.classList.remove('found'));
+    document.querySelectorAll('.switch-btn').forEach(el=>el.classList.remove('active'));
+    document.querySelectorAll('.puzzle-area').forEach(el=>el.style.display='none');
+    document.querySelectorAll('.hint-text').forEach(el=>el.style.display='none');
+    document.querySelectorAll('.puzzle-feedback').forEach(el=>el.textContent='');
+    document.querySelectorAll('.code-digit').forEach(el=>el.value='');
+    Room3.switchProgress=[];
+  },
+
+  restoreFoundStates(){
+    const m={r1Desk:'r1-desk',r1Shelf:'r1-shelf',r1Painting:'r1-painting',r1Lamp:'r1-lamp',r2Cabinet:'r2-cabinet',r2Drawer:'r2-drawer',r2Poster:'r2-poster',r2Clock:'r2-clock',r3Monitor:'r3-monitor',r3Locker:'r3-locker',r3Manual:'r3-manual'};
+    for(const[k,id]of Object.entries(m)){if(this.state.found[k]){const el=document.getElementById(id);if(el)el.classList.add('found')}}
+  },
+
+  showRoom(num){
+    document.querySelectorAll('.room').forEach(r=>r.style.display='none');
+    document.getElementById('final-door').style.display='none';
+    if(num<=3)document.getElementById(`room-${num}`).style.display='block';
+    else document.getElementById('final-door').style.display='block';
+    const labels={1:'Room 1 – Reading Hall',2:'Room 2 – Archive Room',3:'Room 3 – Security Room',4:'Exit Door'};
+    document.getElementById('room-label').textContent=labels[num]||'';
+    this.state.currentRoom=num;this.saveGame();
+    if(num===1&&!this.state.puzzles.room1)Room1.initPuzzle();
+  },
+
+  transitionToRoom(num,label){
+    const o=document.createElement('div');o.className='room-transition';o.innerHTML=`<p>${label}</p>`;document.body.appendChild(o);
+    setTimeout(()=>{o.remove();this.showRoom(num)},1000);
+  },
+
+  startTimer(){
+    if(this.timerInterval)clearInterval(this.timerInterval);
+    this.timerInterval=setInterval(()=>{this.state.timeRemaining--;this.updateTimerDisplay();if(this.state.timeRemaining<=0)this.gameOver();if(this.state.timeRemaining%10===0)this.saveGame()},1000);
+  },
+
+  updateTimerDisplay(){
+    const m=Math.floor(this.state.timeRemaining/60),s=this.state.timeRemaining%60;
+    const timerEl=document.getElementById('timer');
+    timerEl.textContent=`${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+    timerEl.classList.toggle('warning',this.state.timeRemaining<=30);
+  },
+
+  stopTimer(){if(this.timerInterval){clearInterval(this.timerInterval);this.timerInterval=null}},
+  saveGame(){localStorage.setItem('escapeRoom_save',JSON.stringify(this.state))},
+  saveAndQuit(){this.saveGame();this.stopTimer();Screen.show('main-menu')},
+  clearSave(){localStorage.removeItem('escapeRoom_save')},
+  gameOver(){this.stopTimer();this.clearSave();Screen.show('gameover-screen')},
+
+  victory(){
+    this.stopTimer();this.clearSave();
+    const timeBonus=this.state.timeRemaining*10,hintPenalty=this.state.hintsUsed*150;
+    const score=Math.max(0,1000+timeBonus-hintPenalty);
+    const m=Math.floor(this.state.timeRemaining/60),s=this.state.timeRemaining%60;
+    document.getElementById('final-time').textContent=`${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+    document.getElementById('final-hints').textContent=this.state.hintsUsed;
+    document.getElementById('final-score').textContent=score;
+    Screen.show('victory-screen');
+  },
+
+  backToMenu(){this.stopTimer();Screen.show('main-menu');checkContinueButton()},
+
+  collectItem(key){this.state.items[key]=true;this.renderInventory();this.saveGame()},
+
+  renderInventory(){
+    const map={libraryKey:'inv-library-key',drawerKey:'inv-drawer-key',secretNote:'inv-secret-note',accessCard:'inv-access-card'};
+    for(const[key,elId]of Object.entries(map)){const el=document.getElementById(elId);if(this.state.items[key]){el.classList.remove('empty');el.classList.add('collected')}else{el.classList.add('empty');el.classList.remove('collected')}}
+  }
+};
+
+/* ========== INVENTORY TOOLTIP ========== */
+const Inventory={
+  descriptions:{
+    libraryKey:'Opens doors inside the library.',
+    drawerKey:'Opens the Locked Drawer in Room 2.',
+    secretNote:'Room 2 code hint: 2nd digit = 3.',
+    accessCard:'Exit code = 4826. Use this at the final door!'
+  },
+  showTooltip(key){if(!Game.state.items[key])return;document.getElementById('tooltip-text').textContent=this.descriptions[key];document.getElementById('item-tooltip').style.display='block'},
+  hideTooltip(){document.getElementById('item-tooltip').style.display='none'}
+};
+
+/* ========== ROOM 1: READING HALL ========== */
+const Room1={
+  books:['Moby Dick','Dracula','Odyssey','Frankenstein'],
+  sortedPicks:[],
+
+  clickDesk(){if(Game.state.found.r1Desk)return;Game.state.found.r1Desk=true;document.getElementById('r1-desk').classList.add('found');Game.collectItem('libraryKey');Modal.show('You found a Library Key!')},
+  clickShelf(){if(Game.state.found.r1Shelf)return;Game.state.found.r1Shelf=true;document.getElementById('r1-shelf').classList.add('found');document.getElementById('r1-puzzle').style.display='block';Modal.show('Sort these 4 books in A-Z order to open the next room.')},
+  clickPainting(){if(Game.state.found.r1Painting)return;Game.state.found.r1Painting=true;document.getElementById('r1-painting').classList.add('found');Game.collectItem('drawerKey');Modal.show('You found a Drawer Key behind the painting!')},
+  clickLamp(){if(Game.state.found.r1Lamp)return;Game.state.found.r1Lamp=true;document.getElementById('r1-lamp').classList.add('found');Modal.show('A note says: "Sort books A to Z. D comes first, then F, M, O."')},
+
+  initPuzzle(){
+    this.sortedPicks=[];const area=document.getElementById('book-sort-area');const sorted=document.getElementById('sorted-books');area.innerHTML='';sorted.innerHTML='';
+    const shuffled=[...this.books].sort(()=>Math.random()-0.5);
+    shuffled.forEach(title=>{const btn=document.createElement('button');btn.className='book-item';btn.textContent=title;btn.addEventListener('click',()=>this.pickBook(title,btn));area.appendChild(btn)});
+  },
+
+  pickBook(title,btn){
+    if(Game.state.puzzles.room1)return;
+    this.sortedPicks.push(title);btn.classList.add('selected');
+    const span=document.createElement('span');span.className='sorted-item';span.textContent=title;document.getElementById('sorted-books').appendChild(span);
+    if(this.sortedPicks.length===4){
+      const correct=this.sortedPicks.every((t,i)=>t===Game.BOOK_ORDER[i]);
+      if(correct){Game.state.puzzles.room1=true;Game.saveGame();setTimeout(()=>{Modal.show('Correct! The next room is unlocked!');setTimeout(()=>{Game.transitionToRoom(2,'Entering Room 2...')},1200)},400)}
+      else{setTimeout(()=>{Modal.show('Wrong order! Try again. Remember: A-Z means D, F, M, O.');this.resetPuzzle()},500)}
+    }
+  },
+
+  resetPuzzle(){this.sortedPicks=[];this.initPuzzle()},
+  showHint(){Game.state.hintsUsed++;Game.saveGame();const h=document.getElementById('r1-hint');h.textContent='The correct order is: Dracula, Frankenstein, Moby Dick, Odyssey.';h.style.display='block'}
+};
+
+/* ========== ROOM 2: ARCHIVE ROOM ========== */
+const Room2={
+  getCluesFound(){return['r2Cabinet','r2Drawer','r2Poster','r2Clock'].filter(k=>Game.state.found[k]).length},
+
+  clickCabinet(){if(Game.state.found.r2Cabinet)return;Game.state.found.r2Cabinet=true;document.getElementById('r2-cabinet').classList.add('found');Modal.show('A note says: "1st digit = 7"');this.checkShowPuzzle()},
+  clickDrawer(){if(Game.state.found.r2Drawer)return;if(!Game.state.items.drawerKey){Modal.show('Locked! Use the Drawer Key from Room 1.');return}Game.state.found.r2Drawer=true;document.getElementById('r2-drawer').classList.add('found');Game.collectItem('secretNote');Modal.show('You found a Secret Note: "2nd digit = 3"');this.checkShowPuzzle()},
+  clickPoster(){if(Game.state.found.r2Poster)return;Game.state.found.r2Poster=true;document.getElementById('r2-poster').classList.add('found');Modal.show('The poster says: "3rd digit = 9"');this.checkShowPuzzle()},
+  clickClock(){if(Game.state.found.r2Clock)return;Game.state.found.r2Clock=true;document.getElementById('r2-clock').classList.add('found');Modal.show('The clock shows: "4th digit = 1"');this.checkShowPuzzle()},
+
+  checkShowPuzzle(){if(this.getCluesFound()>=2)document.getElementById('r2-puzzle').style.display='block'},
+  autoTab(cur,nextId){if(cur.value.length===1){const n=document.getElementById(nextId);if(n)n.focus()}},
+
+  submitCode(){
+    const code=document.getElementById('code-1').value+document.getElementById('code-2').value+document.getElementById('code-3').value+document.getElementById('code-4').value;
+    const fb=document.getElementById('r2-feedback');
+    if(code.length<4){fb.textContent='Enter all 4 digits.';fb.className='puzzle-feedback error';return}
+    if(code===Game.CODE_ANSWER){Game.state.puzzles.room2=true;Game.saveGame();fb.textContent='Correct!';fb.className='puzzle-feedback success';setTimeout(()=>{Modal.show('Unlocked! Moving to the next room.');setTimeout(()=>{Game.transitionToRoom(3,'Entering Room 3...')},1200)},400)}
+    else{fb.textContent='Wrong! The code is 7-3-9-1. Check the clues.';fb.className='puzzle-feedback error';['code-1','code-2','code-3','code-4'].forEach(id=>{document.getElementById(id).value=''});document.getElementById('code-1').focus()}
+  },
+
+  showHint(){Game.state.hintsUsed++;Game.saveGame();const h=document.getElementById('r2-hint');h.textContent='The code is 7391. Type: 7, 3, 9, 1.';h.style.display='block'}
+};
+
+/* ========== ROOM 3: SECURITY ROOM ========== */
+const Room3={
+  switchProgress:[],
+
+  clickMonitor(){if(Game.state.found.r3Monitor)return;Game.state.found.r3Monitor=true;document.getElementById('r3-monitor').classList.add('found');Modal.show('Screen shows switch order: 3, 1, 4, 2. Press switches III, I, IV, II in that order!')},
+  clickLocker(){if(Game.state.found.r3Locker)return;Game.state.found.r3Locker=true;document.getElementById('r3-locker').classList.add('found');Game.collectItem('accessCard');Modal.show('You found an Access Card! Exit code = 4826.');document.getElementById('r3-puzzle').style.display='block'},
+  clickManual(){if(Game.state.found.r3Manual)return;Game.state.found.r3Manual=true;document.getElementById('r3-manual').classList.add('found');Modal.show('Manual says: "Press switches in the order shown on the monitor."')},
+
+  flipSwitch(num){
+    if(Game.state.puzzles.room3)return;
+    const expected=Game.SWITCH_ORDER[this.switchProgress.length];
+    if(num===expected){this.switchProgress.push(num);document.getElementById(`sw-${num}`).classList.add('active');
+      if(this.switchProgress.length===4){Game.state.puzzles.room3=true;Game.saveGame();setTimeout(()=>{Modal.show('Switches done! Exit code = 4826. Go to the exit!');setTimeout(()=>{Game.transitionToRoom(4,'Exit Door...')},1200)},400)}
+    }else{document.getElementById(`sw-${num}`).classList.add('active');setTimeout(()=>{this.switchProgress=[];[1,2,3,4].forEach(n=>{document.getElementById(`sw-${n}`).classList.remove('active')});Modal.show('Wrong! Press: III first, then I, then IV, then II.')},400)}
+  },
+
+  showHint(){Game.state.hintsUsed++;Game.saveGame();const h=document.getElementById('r3-hint');h.textContent='Press switches in this order: III, I, IV, II.';h.style.display='block'}
+};
+
+/* ========== FINAL DOOR ========== */
+const FinalDoor={
+  autoTab(cur,nextId){if(cur.value.length===1){const n=document.getElementById(nextId);if(n)n.focus()}},
+  submit(){
+    const code=document.getElementById('exit-1').value+document.getElementById('exit-2').value+document.getElementById('exit-3').value+document.getElementById('exit-4').value;
+    const fb=document.getElementById('final-feedback');
+    if(code.length<4){fb.textContent='Enter all 4 digits.';fb.className='puzzle-feedback error';return}
+    if(code===Game.EXIT_CODE){fb.textContent='';Game.victory()}
+    else{fb.textContent='Wrong! The exit code is 4826.';fb.className='puzzle-feedback error';['exit-1','exit-2','exit-3','exit-4'].forEach(id=>{document.getElementById(id).value=''});document.getElementById('exit-1').focus()}
+  }
+};
+
+/* ========== INIT ========== */
+function setupInventoryClicks(){
+  document.getElementById('inv-library-key').addEventListener('click',()=>Inventory.showTooltip('libraryKey'));
+  document.getElementById('inv-drawer-key').addEventListener('click',()=>Inventory.showTooltip('drawerKey'));
+  document.getElementById('inv-secret-note').addEventListener('click',()=>Inventory.showTooltip('secretNote'));
+  document.getElementById('inv-access-card').addEventListener('click',()=>Inventory.showTooltip('accessCard'));
+}
+function checkContinueButton(){const s=localStorage.getItem('escapeRoom_save');document.getElementById('continue-btn').style.display=s?'inline-block':'none'}
+document.addEventListener('DOMContentLoaded',()=>{checkContinueButton();setupInventoryClicks()});
+  </script>
+</body>
+</html>
